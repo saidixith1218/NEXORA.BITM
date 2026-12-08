@@ -373,6 +373,22 @@
       color: #d1fae5;
     }
 
+    .logout-btn {
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      color: #fecaca;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .logout-btn:hover {
+      background: rgba(239, 68, 68, 0.34);
+      color: #ffffff;
+    }
+
     .drawer-backdrop {
       position: absolute;
       inset: 46px 0 0 0;
@@ -559,7 +575,6 @@
     .single-sim-card h3 { font-size: 17px; margin-bottom: 6px; }
     .single-sim-card p { font-size: 12.5px; color: rgba(255, 255, 255, 0.85); line-height: 1.5; }
 
-    /* Weak / Degraded Signal Improvement Card */
     .weak-feedback-box {
       margin-top: 14px;
       padding: 14px;
@@ -874,6 +889,9 @@
         <button type="button" class="ghost-btn" id="home-shortcut-btn" onclick="navigateTo('home')" style="display: none;">
           &larr; Home
         </button>
+        <button type="button" class="logout-btn" id="top-logout-btn" onclick="logoutGoogle()">
+          Logout
+        </button>
       </div>
     </div>
 
@@ -899,8 +917,8 @@
       </button>
 
       <div class="drawer-footer">
-        <button type="button" class="ghost-btn" style="width: 100%;" onclick="logoutGoogle()">
-          Logout Google Account
+        <button type="button" class="logout-btn" style="width: 100%;" onclick="logoutGoogle()">
+          Logout &amp; Return to Login
         </button>
       </div>
     </aside>
@@ -954,7 +972,6 @@
               <p id="active-network-highlight-note" style="margin-top:8px;font-weight:600;"></p>
             </button>
 
-            <!-- Weak / Marginal Signal Improvement Feedback Box -->
             <div class="weak-feedback-box" id="weak-signal-feedback-box">
               <div class="weak-feedback-header">
                 <span id="weak-feedback-title">Weak Signal? Help Improve Coverage</span>
@@ -1365,8 +1382,11 @@
       stopAutoPoll();
       currentUser = null;
       toggleDrawer(false);
+      clearAuthError();
+      document.getElementById('auth-password').value = '';
       document.getElementById('browser-window').classList.remove('authenticated');
       document.getElementById('auth-gate').style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function showAuthError(msg) {
