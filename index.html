@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Campus &amp; Cowl Bazaar Network + Carrier Signal Explorer</title>
+  <title>Single-Carrier Signal &amp; Locality Explorer</title>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -19,18 +19,46 @@
       align-items: center;
       justify-content: center;
       background:
-        linear-gradient(180deg, rgba(10, 18, 16, 0.42) 0%, rgba(8, 14, 13, 0.62) 100%),
+        linear-gradient(180deg, rgba(10, 18, 16, 0.45) 0%, rgba(8, 14, 13, 0.68) 100%),
         url('https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1920&q=85') center/cover fixed no-repeat;
       padding: 18px;
       color: #ffffff;
     }
 
-    /* --- GOOGLE AUTH GATE (SAME GLASS THEME) --- */
+    /* Signal strength color tokens: Green (Strong), Yellow (Moderate/Marginal), Red (Weak) */
+    .sig-green {
+      border-color: rgba(34, 197, 94, 0.72) !important;
+      background: rgba(21, 128, 61, 0.24) !important;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.18);
+    }
+    .sig-yellow {
+      border-color: rgba(234, 179, 8, 0.75) !important;
+      background: rgba(161, 98, 7, 0.24) !important;
+      box-shadow: 0 0 24px rgba(234, 179, 8, 0.18);
+    }
+    .sig-red {
+      border-color: rgba(239, 68, 68, 0.78) !important;
+      background: rgba(153, 27, 27, 0.28) !important;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.22);
+    }
+
+    .text-green { color: #4ade80 !important; }
+    .text-yellow { color: #facc15 !important; }
+    .text-red { color: #f87171 !important; }
+
+    .bar-green { background: linear-gradient(180deg, #4ade80, #16a34a) !important; }
+    .bar-yellow { background: linear-gradient(180deg, #facc15, #ca8a04) !important; }
+    .bar-red { background: linear-gradient(180deg, #f87171, #dc2626) !important; }
+
+    .gauge-green { background: linear-gradient(90deg, #22c55e, #4ade80) !important; }
+    .gauge-yellow { background: linear-gradient(90deg, #ca8a04, #facc15) !important; }
+    .gauge-red { background: linear-gradient(90deg, #dc2626, #f87171) !important; }
+
     .auth-gate {
       width: 100%;
-      max-width: 470px;
+      max-width: 495px;
       border-radius: 24px;
-      background: rgba(16, 24, 22, 0.72);
+      background: rgba(16, 24, 22, 0.76);
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
       border: 1px solid rgba(255, 255, 255, 0.22);
@@ -60,16 +88,8 @@
       background-image: linear-gradient(135deg, rgba(66,133,244,0.35), rgba(52,168,83,0.34), rgba(251,188,5,0.28), rgba(234,67,53,0.32));
     }
 
-    .auth-brand h1 {
-      font-size: 17px;
-      font-weight: 700;
-      letter-spacing: -0.2px;
-    }
-
-    .auth-brand p {
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.72);
-    }
+    .auth-brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+    .auth-brand p { font-size: 12px; color: rgba(255, 255, 255, 0.72); }
 
     .auth-mode-tabs {
       display: grid;
@@ -79,7 +99,7 @@
       border-radius: 13px;
       background: rgba(255, 255, 255, 0.07);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .auth-tab {
@@ -91,13 +111,108 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.2s ease, color 0.2s ease;
     }
 
     .auth-tab.active {
       background: rgba(52, 168, 83, 0.34);
       border: 1px solid rgba(134, 239, 172, 0.45);
       color: #ffffff;
+    }
+
+    .google-picker-trigger {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+
+    .account-count-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.28);
+      border: 1px solid rgba(110, 231, 183, 0.45);
+      font-size: 11.5px;
+      color: #a7f3d0;
+    }
+
+    .google-account-list {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(10, 18, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .google-account-list.open { display: flex; }
+
+    .g-acc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .g-acc-select {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .g-acc-remove {
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      background: rgba(239, 68, 68, 0.16);
+      color: #fecaca;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .g-mini-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #047857);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .g-acc-name { display: block; font-size: 13px; font-weight: 600; }
+    .g-acc-email {
+      display: block;
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.72);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .auth-notice {
@@ -122,9 +237,7 @@
       display: none;
     }
 
-    .auth-error.visible {
-      display: block;
-    }
+    .auth-error.visible { display: block; }
 
     .demo-accounts {
       margin-top: 16px;
@@ -135,8 +248,9 @@
       line-height: 1.5;
     }
 
+    .demo-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
     .quick-fill-btn {
-      margin-top: 8px;
       padding: 6px 11px;
       border-radius: 9px;
       background: rgba(255, 255, 255, 0.1);
@@ -146,18 +260,13 @@
       cursor: pointer;
     }
 
-    .quick-fill-btn:hover {
-      background: rgba(255, 255, 255, 0.18);
-    }
-
-    /* --- MAIN APP WINDOW --- */
     .browser-window {
       position: relative;
       width: 100%;
-      max-width: 1120px;
-      min-height: 700px;
+      max-width: 1150px;
+      min-height: 720px;
       border-radius: 22px;
-      background: rgba(16, 24, 22, 0.62);
+      background: rgba(16, 24, 22, 0.64);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
       border: 1px solid rgba(255, 255, 255, 0.22);
@@ -167,10 +276,7 @@
       overflow: hidden;
     }
 
-    .browser-window.authenticated {
-      display: flex;
-      animation: fadeIn 0.3s ease;
-    }
+    .browser-window.authenticated { display: flex; animation: fadeIn 0.3s ease; }
 
     .browser-header {
       height: 46px;
@@ -183,24 +289,12 @@
       color: rgba(255, 255, 255, 0.78);
       font-size: 13px;
       flex-shrink: 0;
+      gap: 10px;
     }
 
-    .browser-controls-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .traffic-lights {
-      display: flex;
-      gap: 7px;
-    }
-
-    .dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-    }
+    .browser-controls-left { display: flex; align-items: center; gap: 14px; }
+    .traffic-lights { display: flex; gap: 7px; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
     .dot.red { background: #ff5f56; }
     .dot.yellow { background: #ffbd2e; }
     .dot.green { background: #27c93f; }
@@ -209,10 +303,24 @@
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 8px;
-      padding: 4px 24px;
+      padding: 4px 20px;
       font-size: 12px;
       color: rgba(255, 255, 255, 0.88);
     }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #9ca3af; }
+    .live-pill.active .live-dot { background: #34d399; box-shadow: 0 0 8px #34d399; }
 
     .top-app-bar {
       display: flex;
@@ -226,11 +334,7 @@
       flex-wrap: wrap;
     }
 
-    .top-bar-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    .top-bar-left { display: flex; align-items: center; gap: 14px; }
 
     .hamburger-btn {
       width: 40px;
@@ -247,40 +351,26 @@
       gap: 4px;
     }
 
-    .hamburger-btn span {
-      width: 18px;
-      height: 2px;
-      background: #ffffff;
-      border-radius: 2px;
-      display: block;
-    }
-
-    .page-heading {
-      font-size: 17px;
-      font-weight: 600;
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .hamburger-btn span { width: 18px; height: 2px; background: #ffffff; border-radius: 2px; display: block; }
+    .page-heading { font-size: 17px; font-weight: 600; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .ghost-btn {
-      padding: 7px 13px;
+      padding: 7px 12px;
       border-radius: 10px;
       background: rgba(255, 255, 255, 0.1);
       border: 1px solid rgba(255, 255, 255, 0.22);
       color: #ffffff;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       cursor: pointer;
-      transition: background 0.2s ease;
     }
 
-    .ghost-btn:hover {
-      background: rgba(255, 255, 255, 0.2);
+    .ghost-btn:hover { background: rgba(255, 255, 255, 0.2); }
+    .ghost-btn.active-mode {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: rgba(110, 231, 183, 0.6);
+      color: #d1fae5;
     }
 
     .drawer-backdrop {
@@ -294,10 +384,7 @@
       transition: opacity 0.25s ease;
     }
 
-    .drawer-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
 
     .side-drawer {
       position: absolute;
@@ -317,9 +404,7 @@
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .side-drawer.open {
-      transform: translateX(0);
-    }
+    .side-drawer.open { transform: translateX(0); }
 
     .profile-trigger {
       display: flex;
@@ -377,12 +462,7 @@
       border-top: 1px solid rgba(255, 255, 255, 0.14);
     }
 
-    .app-content {
-      flex: 1;
-      padding: 22px;
-      overflow-y: auto;
-    }
-
+    .app-content { flex: 1; padding: 22px; overflow-y: auto; }
     .page-view { display: none; animation: fadeIn 0.25s ease; }
     .page-view.active { display: block; }
 
@@ -391,15 +471,10 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    .home-grid {
-      display: grid;
-      grid-template-columns: 1.32fr 1fr;
-      gap: 20px;
-      align-items: start;
-    }
+    .home-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; align-items: start; }
 
     .glass-panel {
-      background: rgba(18, 28, 25, 0.64);
+      background: rgba(18, 28, 25, 0.66);
       backdrop-filter: blur(18px);
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 18px;
@@ -410,29 +485,30 @@
     .panel-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
     .panel-sub { font-size: 12px; color: rgba(255, 255, 255, 0.74); margin-bottom: 12px; line-height: 1.45; }
 
+    .map-toolbar { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .map-toolbar input {
+      flex: 1;
+      min-width: 180px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      font-size: 12px;
+    }
+
     .map-frame-box {
       width: 100%;
-      height: 285px;
+      height: 265px;
       border-radius: 14px;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.2);
       background: rgba(12, 20, 18, 0.85);
     }
 
-    .map-frame-box iframe {
-      width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
-    }
+    .map-frame-box iframe { width: 100%; height: 100%; border: 0; display: block; }
 
-    .zone-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
-
+    .zone-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .zone-pill {
       padding: 6px 12px;
       border-radius: 999px;
@@ -443,44 +519,32 @@
       cursor: pointer;
     }
 
-    .zone-pill:hover, .zone-pill.active {
-      background: rgba(16, 185, 129, 0.36);
-      border-color: #6ee7b7;
-    }
+    .zone-pill.active { background: rgba(16, 185, 129, 0.36); border-color: #6ee7b7; }
 
     .telemetry-bar {
       margin-top: 12px;
       padding: 11px 13px;
       border-radius: 12px;
-      background: rgba(10, 18, 16, 0.62);
+      background: rgba(10, 18, 16, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.15);
       font-size: 12px;
       line-height: 1.55;
       color: rgba(255, 255, 255, 0.92);
     }
 
-    .sim-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .sim-card {
-      padding: 15px;
+    .single-sim-card {
+      padding: 18px;
       border-radius: 16px;
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
       cursor: pointer;
       text-align: left;
       color: #ffffff;
-      display: block;
-      transition: transform 0.15s ease, background 0.2s ease;
+      width: 100%;
+      transition: transform 0.15s ease;
     }
 
-    .sim-card:hover {
-      transform: translateY(-2px);
-      background: rgba(255, 255, 255, 0.15);
-    }
+    .single-sim-card:hover { transform: translateY(-2px); }
 
     .sim-badge {
       display: inline-block;
@@ -488,16 +552,87 @@
       border-radius: 8px;
       font-size: 11.5px;
       font-weight: 700;
+      margin-bottom: 10px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .single-sim-card h3 { font-size: 17px; margin-bottom: 6px; }
+    .single-sim-card p { font-size: 12.5px; color: rgba(255, 255, 255, 0.85); line-height: 1.5; }
+
+    /* Weak / Degraded Signal Improvement Card */
+    .weak-feedback-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 15px;
+      background: rgba(127, 29, 29, 0.26);
+      border: 1.5px solid rgba(248, 113, 113, 0.65);
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.18);
+    }
+
+    .weak-feedback-box.degraded-yellow {
+      background: rgba(120, 53, 15, 0.26);
+      border-color: rgba(250, 204, 21, 0.55);
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.14);
+    }
+
+    .weak-feedback-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .tag-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+
+    .tag-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .tag-chip.selected {
+      background: rgba(239, 68, 68, 0.35);
+      border-color: #fca5a5;
+      color: #fff;
+    }
+
+    .weak-feedback-box textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(10, 18, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 12px;
+      resize: vertical;
       margin-bottom: 8px;
     }
 
-    .sim-jio .sim-badge { background: rgba(37, 99, 235, 0.35); color: #93c5fd; }
-    .sim-airtel .sim-badge { background: rgba(220, 38, 38, 0.35); color: #fca5a5; }
-    .sim-vi .sim-badge { background: rgba(217, 119, 6, 0.35); color: #fcd34d; }
-    .sim-bsnl .sim-badge { background: rgba(14, 165, 233, 0.35); color: #7dd3fc; }
-
-    .sim-card h3 { font-size: 14.5px; margin-bottom: 4px; }
-    .sim-card p { font-size: 11.5px; color: rgba(255, 255, 255, 0.76); line-height: 1.4; }
+    .legend-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      font-size: 11.5px;
+    }
+    .legend-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.25);
+    }
 
     .exclusive-banner {
       display: flex;
@@ -507,8 +642,7 @@
       flex-wrap: wrap;
       padding: 12px 15px;
       border-radius: 14px;
-      background: rgba(16, 185, 129, 0.16);
-      border: 1px solid rgba(110, 231, 183, 0.35);
+      border: 1.5px solid rgba(110, 231, 183, 0.45);
       margin-bottom: 14px;
       font-size: 12.5px;
     }
@@ -517,7 +651,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 12px;
-      margin: 14px 0 18px;
+      margin: 14px 0 14px;
     }
 
     .metric-box {
@@ -529,7 +663,39 @@
 
     .metric-label { font-size: 11.5px; color: rgba(255, 255, 255, 0.68); margin-bottom: 5px; }
     .metric-value { font-size: 17.5px; font-weight: 700; line-height: 1.25; }
-    .metric-sub { font-size: 11px; color: rgba(255, 255, 255, 0.7); margin-top: 4px; }
+    .metric-sub { font-size: 11px; color: rgba(255, 255, 255, 0.72); margin-top: 4px; }
+
+    .gauge-card {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(10, 18, 16, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+
+    .gauge-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+
+    .gauge-fill { height: 100%; width: 65%; border-radius: 999px; transition: width 0.25s ease; }
+
+    .history-box {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(10, 18, 16, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+
+    .history-bars { display: flex; align-items: flex-end; gap: 6px; height: 54px; margin-top: 8px; padding-top: 6px; }
+    .h-bar { flex: 1; min-width: 10px; border-radius: 5px 5px 0 0; transition: height 0.2s ease; }
 
     .primary-btn {
       padding: 10px 16px;
@@ -542,8 +708,15 @@
       cursor: pointer;
     }
 
-    .primary-btn:hover {
-      filter: brightness(1.08);
+    .alert-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(252, 165, 165, 0.5);
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .form-row { margin-bottom: 14px; }
@@ -557,7 +730,6 @@
       color: #ffffff;
       font-size: 13px;
     }
-    .form-row input::placeholder, .form-row textarea::placeholder { color: rgba(255, 255, 255, 0.45); }
     .form-row select option { background: #141f1c; color: #ffffff; }
 
     .status-toast { margin-top: 10px; font-size: 12.5px; color: #86efac; min-height: 18px; }
@@ -572,6 +744,21 @@
       line-height: 1.5;
     }
 
+    .log-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .log-entry {
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .log-entry.weak-log {
+      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(153, 27, 27, 0.16);
+    }
+
     @media (max-width: 860px) {
       .home-grid { grid-template-columns: 1fr; }
       .address-bar { display: none; }
@@ -580,73 +767,79 @@
 </head>
 <body>
 
-  <!-- STEP 1: MANDATORY GOOGLE ACCOUNT LOGIN / SIGN-IN GATE -->
-  <section class="auth-gate" id="auth-gate" aria-label="Google Account Sign In and Sign Up">
+  <section class="auth-gate" id="auth-gate" aria-label="Google Account Login and Sign Up">
     <div class="auth-brand">
       <div class="g-badge" aria-hidden="true">G</div>
       <div>
-        <h1>Connect with Google Account</h1>
-        <p>Mandatory Google sign-in &amp; sign-up for Campus RF Explorer</p>
+        <h1>Google Account Access</h1>
+        <p>Select 1 network on Login • Other networks hidden after login</p>
       </div>
     </div>
 
     <div class="auth-mode-tabs" role="tablist">
-      <button type="button" class="auth-tab active" id="tab-signin" role="tab" aria-selected="true" onclick="setAuthMode('signin')">
-        Google Sign In
+      <button type="button" class="auth-tab active" id="tab-login" role="tab" aria-selected="true" onclick="setAuthMode('login')">
+        Login
       </button>
       <button type="button" class="auth-tab" id="tab-signup" role="tab" aria-selected="false" onclick="setAuthMode('signup')">
-        Google Sign Up
+        Sign Up
       </button>
     </div>
 
+    <button type="button" class="google-picker-trigger" id="google-picker-btn" onclick="toggleGoogleAccountList()">
+      <span>Choose Stored Google Account</span>
+      <span class="account-count-pill" id="stored-accounts-count">0 Accounts</span>
+    </button>
+
+    <div class="google-account-list" id="google-account-list" aria-label="Stored Google Accounts"></div>
+
     <div class="auth-notice" id="auth-notice">
-      Only <strong>Google accounts</strong> (<code>@gmail.com</code> or verified Google Workspace) are accepted. Unregistered emails or wrong passwords are rejected as invalid.
+      <strong>Login Mode:</strong> Choose your single network operator below—only that network will be displayed once logged in.
     </div>
 
-    <form id="auth-form" onsubmit="handleGoogleAuth(event)">
+    <form id="auth-form" onsubmit="handleGoogleAuth(event)" novalidate>
       <div class="form-row" id="signup-name-row" style="display: none;">
-        <label for="auth-name">Full Name (Google Profile)</label>
+        <label for="auth-name">Full Name (Google Account)</label>
         <input type="text" id="auth-name" placeholder="e.g., Sai Dixith L" />
       </div>
 
       <div class="form-row">
         <label for="auth-email">Google Email Address</label>
-        <input type="email" id="auth-email" required placeholder="yourname@gmail.com" autocomplete="email" />
+        <input type="email" id="auth-email" placeholder="yourname@gmail.com" autocomplete="email" />
       </div>
 
       <div class="form-row">
         <label for="auth-password">Google Account Password</label>
-        <input type="password" id="auth-password" required placeholder="Enter your password" autocomplete="current-password" />
+        <input type="password" id="auth-password" placeholder="Enter your password" autocomplete="current-password" />
       </div>
 
       <div class="form-row">
-        <label for="auth-sim">Your Primary SIM Operator (Isolated Mode)</label>
+        <label for="auth-sim">Select Your Single Network Operator</label>
         <select id="auth-sim">
-          <option value="jio">Jio (Exclusive Jio Telemetry Only)</option>
-          <option value="airtel">Airtel (Exclusive Airtel Telemetry Only)</option>
-          <option value="vi" selected>Vi (Exclusive Vi Telemetry Only)</option>
-          <option value="bsnl">BSNL (Exclusive BSNL Telemetry Only)</option>
+          <option value="jio">Jio Only (Hide Airtel, Vi, BSNL)</option>
+          <option value="airtel">Airtel Only (Hide Jio, Vi, BSNL)</option>
+          <option value="vi" selected>Vi Only (Hide Jio, Airtel, BSNL)</option>
+          <option value="bsnl">BSNL Only (Hide Jio, Airtel, Vi)</option>
         </select>
       </div>
 
       <button type="submit" class="primary-btn" id="auth-submit-btn" style="width: 100%;">
-        Continue with Google
+        Login with Google
       </button>
 
       <div class="auth-error" id="auth-error" role="alert"></div>
     </form>
 
     <div class="demo-accounts">
-      <div><strong>Registered Sample Google Accounts (for testing):</strong></div>
+      <div><strong>Preloaded Google Accounts in Memory:</strong></div>
       <div>• <code>saidixith.l@gmail.com</code> / <code>Ballari@2026</code></div>
       <div>• <code>bitm.ece.lab@gmail.com</code> / <code>Signal#5G</code></div>
-      <button type="button" class="quick-fill-btn" onclick="fillDemoGoogleAccount()">
-        Fill Registered Google Account
-      </button>
+      <div class="demo-actions">
+        <button type="button" class="quick-fill-btn" onclick="fillDemoGoogleAccount()">Fill First Account</button>
+        <button type="button" class="quick-fill-btn" onclick="resetDemoAccounts()">Reset Stored Accounts</button>
+      </div>
     </div>
   </section>
 
-  <!-- STEP 2: MAIN APPLICATION WINDOW -->
   <div class="browser-window" id="browser-window">
     <div class="browser-header">
       <div class="browser-controls-left">
@@ -655,11 +848,15 @@
           <span class="dot yellow"></span>
           <span class="dot green"></span>
         </div>
+        <div class="live-pill" id="auto-poll-badge">
+          <span class="live-dot"></span>
+          <span id="auto-poll-label">Auto-Poll: Off</span>
+        </div>
       </div>
       <div class="address-bar">
         <span id="browser-url">campusnet.local/home</span>
       </div>
-      <div style="font-size: 12px; opacity: 0.8;" id="header-google-badge">Google Verified</div>
+      <div style="font-size: 12px; opacity: 0.82;" id="header-google-badge">Google Verified</div>
     </div>
 
     <div class="top-app-bar">
@@ -667,11 +864,13 @@
         <button type="button" class="hamburger-btn" onclick="toggleDrawer(true)" aria-label="Open navigation menu">
           <span></span><span></span><span></span>
         </button>
-        <div class="page-heading" id="current-page-title">Home — Exact Locality Map &amp; Single-SIM Analyzer</div>
+        <div class="page-heading" id="current-page-title">Home — Single-Network Analyzer</div>
       </div>
 
       <div class="top-actions">
+        <button type="button" class="ghost-btn" id="auto-poll-btn" onclick="toggleAutoPoll()">Auto-Poll: Off</button>
         <button type="button" class="ghost-btn" onclick="locateUserExact()">Sync Exact GPS &amp; Locality</button>
+        <button type="button" class="ghost-btn" id="map-type-btn" onclick="toggleMapLayer()">Map: Standard</button>
         <button type="button" class="ghost-btn" id="home-shortcut-btn" onclick="navigateTo('home')" style="display: none;">
           &larr; Home
         </button>
@@ -685,25 +884,28 @@
         <div class="profile-meta">
           <span class="p-name" id="drawer-profile-name">Sai Dixith L</span>
           <span class="p-sub" id="drawer-profile-email">saidixith.l@gmail.com</span>
-          <span class="p-sub" id="drawer-profile-sim">Active SIM: Vi (Isolated)</span>
+          <span class="p-sub" id="drawer-profile-sim">Selected Network: Vi Only</span>
         </div>
       </button>
 
       <button type="button" class="drawer-nav-btn active" id="nav-home" onclick="navigateTo('home')">Home</button>
-      <button type="button" class="drawer-nav-btn" id="nav-carrier" onclick="openCarrierView(currentProfileSim)">My SIM Signal &amp; RF</button>
+      <button type="button" class="drawer-nav-btn" id="nav-carrier" onclick="openCarrierView()">
+        <span id="drawer-carrier-nav-label">My Network Signal &amp; RF</span>
+      </button>
       <button type="button" class="drawer-nav-btn" id="nav-help" onclick="navigateTo('help')">Help &amp; Telemetry</button>
       <button type="button" class="drawer-nav-btn" id="nav-about" onclick="navigateTo('about')">About</button>
-      <button type="button" class="drawer-nav-btn" id="nav-feedback" onclick="navigateTo('feedback')">Feedback</button>
+      <button type="button" class="drawer-nav-btn" id="nav-feedback" onclick="navigateTo('feedback')">
+        Feedback &amp; Logs <span id="nav-feedback-count" style="opacity:0.75;">(0)</span>
+      </button>
 
       <div class="drawer-footer">
-        <button type="button" class="ghost-btn" style="width: 100%;" onclick="signOutGoogle()">
-          Sign Out Google Account
+        <button type="button" class="ghost-btn" style="width: 100%;" onclick="logoutGoogle()">
+          Logout Google Account
         </button>
       </div>
     </aside>
 
     <div class="app-content">
-      <!-- HOME VIEW -->
       <section class="page-view active" id="page-home">
         <div class="home-grid">
           <div class="glass-panel">
@@ -712,13 +914,18 @@
               Pinpointing Cowl Bazaar, Ballari — resolving exact local street/locality and mobile data telemetry.
             </div>
 
+            <form class="map-toolbar" onsubmit="searchCustomPlace(event)">
+              <input type="text" id="custom-place-input" placeholder="Search locality or lat,lng (e.g., Cowl Bazaar Ballari or 15.1394,76.9214)" />
+              <button type="submit" class="ghost-btn">Locate</button>
+            </form>
+
             <div class="map-frame-box">
               <iframe
                 id="home-map-iframe"
                 title="Exact Location Google Map"
                 loading="lazy"
                 referrerpolicy="no-referrer-when-downgrade"
-                src="https://www.google.com/maps?q=15.1394,76.9214&z=17&output=embed">
+                src="https://www.google.com/maps?q=15.1394,76.9214&z=17&t=m&output=embed">
               </iframe>
             </div>
 
@@ -726,67 +933,79 @@
               <button type="button" class="zone-pill active" id="pill-live" onclick="locateUserExact(this)">Exact GPS Locality</button>
               <button type="button" class="zone-pill" onclick="focusPresetZone(this, 'Cowl Bazaar, Ballari', '15.1394,76.9214', 0, 'Urban Commercial')">Cowl Bazaar</button>
               <button type="button" class="zone-pill" onclick="focusPresetZone(this, 'BITM Campus, Ballari', '15.1586,76.8936', -4, 'Campus Open/Semi-Urban')">BITM Campus</button>
-              <button type="button" class="zone-pill" onclick="focusPresetZone(this, 'Indoor / Hostel Pocket, Ballari', '15.1415,76.9230', -11, 'Concrete Attenuation')">Indoor / Hostel</button>
+              <button type="button" class="zone-pill" onclick="focusPresetZone(this, 'Indoor / Hostel Pocket, Ballari', '15.1415,76.9230', -16, 'Concrete Attenuation')">Indoor / Hostel</button>
             </div>
 
             <div class="telemetry-bar" id="live-connection-summary">
-              Syncing exact locality, mobile/internet link speed, and active SIM telemetry...
+              Syncing exact locality, mobile/internet link speed, and selected network telemetry...
             </div>
           </div>
 
-          <div class="glass-panel">
-            <div class="panel-title">Single-Carrier Connectivity Engine</div>
-            <div class="panel-sub" id="sim-panel-desc">
-              Select your SIM operator to enter <strong>exclusive single-network mode</strong>—hiding all other providers and scoring signal by your exact locality and live internet link.
+          <div class="glass-panel" id="single-network-panel">
+            <div class="panel-title" id="single-panel-title">Selected Network Only</div>
+            <div class="panel-sub" id="single-panel-sub">
+              Other networks are hidden because you selected a single operator during login.
             </div>
 
-            <div class="sim-grid" id="sim-selector-grid">
-              <button type="button" class="sim-card sim-jio" data-carrier="jio" onclick="openCarrierView('jio')">
-                <span class="sim-badge">JIO ONLY</span>
-                <h3>Jio Network</h3>
-                <p id="preview-jio">Analyzing locality + link...</p>
-              </button>
+            <button type="button" class="single-sim-card" id="active-network-card" onclick="openCarrierView()">
+              <span class="sim-badge" id="active-network-badge">NETWORK ONLY</span>
+              <h3 id="active-network-name">Selected Network</h3>
+              <p id="active-network-metrics">Analyzing signal strength...</p>
+              <p id="active-network-highlight-note" style="margin-top:8px;font-weight:600;"></p>
+            </button>
 
-              <button type="button" class="sim-card sim-airtel" data-carrier="airtel" onclick="openCarrierView('airtel')">
-                <span class="sim-badge">AIRTEL ONLY</span>
-                <h3>Airtel Network</h3>
-                <p id="preview-airtel">Analyzing locality + link...</p>
-              </button>
+            <!-- Weak / Marginal Signal Improvement Feedback Box -->
+            <div class="weak-feedback-box" id="weak-signal-feedback-box">
+              <div class="weak-feedback-header">
+                <span id="weak-feedback-title">Weak Signal? Help Improve Coverage</span>
+                <span id="weak-feedback-badge" style="font-size:11px;opacity:0.9;">Action Needed</span>
+              </div>
+              <p style="font-size:11.5px;line-height:1.45;opacity:0.88;" id="weak-feedback-desc">
+                Report what is causing low RSRP or drop-offs here so network tuning &amp; site improvement notes are logged with your exact GPS and dBm reading.
+              </p>
 
-              <button type="button" class="sim-card sim-vi" data-carrier="vi" onclick="openCarrierView('vi')">
-                <span class="sim-badge">VI ONLY</span>
-                <h3>Vi Network</h3>
-                <p id="preview-vi">Analyzing locality + link...</p>
-              </button>
+              <div class="tag-chips" id="improvement-tags">
+                <button type="button" class="tag-chip" data-tag="Indoor / Wall Drop" onclick="toggleImprovementTag(this)">Indoor / Wall Drop</button>
+                <button type="button" class="tag-chip" data-tag="Call / Data Stutter" onclick="toggleImprovementTag(this)">Call / Data Stutter</button>
+                <button type="button" class="tag-chip" data-tag="Need Nearby Tower / Sector" onclick="toggleImprovementTag(this)">Need Nearby Tower / Sector</button>
+                <button type="button" class="tag-chip" data-tag="Peak Hour Congestion" onclick="toggleImprovementTag(this)">Peak Hour Congestion</button>
+              </div>
 
-              <button type="button" class="sim-card sim-bsnl" data-carrier="bsnl" onclick="openCarrierView('bsnl')">
-                <span class="sim-badge">BSNL ONLY</span>
-                <h3>BSNL Network</h3>
-                <p id="preview-bsnl">Analyzing locality + link...</p>
-              </button>
+              <textarea id="quick-weak-note" rows="2" placeholder="What would improve signal here? (e.g., better indoor coverage near ground floor / corridor)..."></textarea>
+
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="alert-btn" onclick="submitWeakSignalFeedback()">Send Improvement Feedback</button>
+                <button type="button" class="ghost-btn" onclick="navigateTo('feedback')">View All Logs</button>
+              </div>
+              <div class="status-toast" id="quick-weak-toast"></div>
+            </div>
+
+            <div class="legend-row">
+              <span class="legend-chip"><strong class="text-green">Green:</strong> Strong (-75 dBm+)</span>
+              <span class="legend-chip"><strong class="text-yellow">Yellow:</strong> Moderate/Marginal (-76 to -102 dBm)</span>
+              <span class="legend-chip"><strong class="text-red">Red:</strong> Weak (-103 dBm or lower)</span>
             </div>
 
             <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
-              <button type="button" class="primary-btn" onclick="runLatencyProbe()">Test Live Internet &amp; RTT</button>
-              <button type="button" class="ghost-btn" onclick="openCarrierView(currentProfileSim)">Inspect My SIM Only</button>
+              <button type="button" class="primary-btn" onclick="runLatencyBurst()">Run 5x RTT &amp; Jitter Test</button>
+              <button type="button" class="ghost-btn" onclick="openCarrierView()">Open Full RF View</button>
             </div>
             <div class="status-toast" id="probe-status"></div>
           </div>
         </div>
       </section>
 
-      <!-- EXCLUSIVE SINGLE-CARRIER VIEW (NO OTHER PROVIDERS SHOWN) -->
       <section class="page-view" id="page-carrier">
         <div class="glass-panel">
           <div class="exclusive-banner" id="exclusive-carrier-banner">
             <div>
-              <strong id="exclusive-badge-text">EXCLUSIVE MODE:</strong>
-              <span id="exclusive-mode-note">Showing only your selected carrier—zero other network providers displayed here.</span>
+              <strong id="exclusive-badge-text">EXCLUSIVE NETWORK MODE:</strong>
+              <span id="exclusive-mode-note">Showing only your selected network.</span>
             </div>
-            <button type="button" class="ghost-btn" onclick="navigateTo('profile')">Switch Primary SIM</button>
+            <button type="button" class="ghost-btn" onclick="navigateTo('profile')">Change Selected Network</button>
           </div>
 
-          <div class="panel-title" id="carrier-view-title">Carrier Signal &amp; RF Analysis</div>
+          <div class="panel-title" id="carrier-view-title">Network Signal &amp; RF Analysis</div>
           <div class="panel-sub" id="carrier-view-sub">Exact locality, internet link, and RF breakdown.</div>
 
           <div class="metrics-grid">
@@ -795,10 +1014,10 @@
               <div class="metric-value" id="metric-locality">Cowl Bazaar, Ballari</div>
               <div class="metric-sub" id="metric-coords">15.139400, 76.921400</div>
             </div>
-            <div class="metric-box">
-              <div class="metric-label">Estimated Signal (RSRP)</div>
+            <div class="metric-box" id="metric-dbm-box">
+              <div class="metric-label">Signal Strength (RSRP)</div>
               <div class="metric-value" id="metric-dbm">-78 dBm</div>
-              <div class="metric-sub" id="metric-propagation">Locality + link adjusted</div>
+              <div class="metric-sub" id="metric-propagation">Signal status</div>
             </div>
             <div class="metric-box">
               <div class="metric-label">Est. RF Power Density</div>
@@ -808,96 +1027,123 @@
             <div class="metric-box">
               <div class="metric-label">Mobile Data / Internet Link</div>
               <div class="metric-value" id="metric-net">4G • -- Mbps</div>
-              <div class="metric-sub" id="metric-ping">RTT: -- ms</div>
+              <div class="metric-sub" id="metric-ping">RTT: -- ms • Jitter: -- ms</div>
             </div>
           </div>
 
-          <p style="font-size: 12.5px; color: rgba(255,255,255,0.78); line-height: 1.55; margin-bottom: 14px;">
-            <strong>Connectivity &amp; RF Note:</strong> Web browsers cannot directly read raw SIM baseband registers on iOS/Android. This isolated view dynamically combines your resolved locality/terrain factor, active internet/mobile-data link (<code>navigator.connection</code> + live HTTP round-trip timing), and your single selected operator's band profile.
-          </p>
+          <div class="gauge-card" id="signal-gauge-card">
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <strong id="gauge-title">Signal Strength Scale (-120 dBm to -55 dBm)</strong>
+              <span id="gauge-status-label">Moderate</span>
+            </div>
+            <div class="gauge-track">
+              <div class="gauge-fill gauge-yellow" id="signal-gauge-fill"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;opacity:0.75;">
+              <span>Weak (-120 dBm)</span>
+              <span>Moderate (-88 dBm)</span>
+              <span>Strong (-55 dBm)</span>
+            </div>
+          </div>
+
+          <div class="history-box">
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <strong>Recent Signal Samples (RSRP History)</strong>
+              <span id="history-summary">Waiting for samples...</span>
+            </div>
+            <div class="history-bars" id="signal-history-bars" aria-label="Signal history chart"></div>
+          </div>
 
           <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button type="button" class="primary-btn" onclick="runLatencyProbe()">Measure Live Internet RTT</button>
-            <button type="button" class="ghost-btn" onclick="locateUserExact()">Refresh Exact GPS</button>
+            <button type="button" class="primary-btn" onclick="sampleSignalNow()">Sample Signal Now</button>
+            <button type="button" class="ghost-btn" onclick="runLatencyBurst()">Run 5x RTT &amp; Jitter Test</button>
+            <button type="button" class="ghost-btn" onclick="navigateTo('feedback')">Report Signal Improvement</button>
+            <button type="button" class="ghost-btn" onclick="navigateTo('home')">Back to Home</button>
           </div>
-          <div class="status-toast" id="carrier-probe-status"></div>
+          <div class="status-toast" id="carrier-toast"></div>
         </div>
       </section>
 
-      <!-- PROFILE VIEW -->
-      <section class="page-view" id="page-profile">
-        <div class="glass-panel" style="max-width: 560px;">
-          <div class="panel-title" style="font-size: 18px;">Connected Google Profile &amp; SIM Preference</div>
-          <div class="panel-sub" id="profile-google-identity">Signed in with Google</div>
-          <form onsubmit="saveProfile(event)">
-            <div class="form-row">
-              <label for="profile-name-input">Full Name</label>
-              <input type="text" id="profile-name-input" required />
-            </div>
-            <div class="form-row">
-              <label for="profile-sim-select">Exclusive SIM Operator</label>
-              <select id="profile-sim-select">
-                <option value="jio">Jio (Show Only Jio)</option>
-                <option value="airtel">Airtel (Show Only Airtel)</option>
-                <option value="vi">Vi (Show Only Vi)</option>
-                <option value="bsnl">BSNL (Show Only BSNL)</option>
-              </select>
-            </div>
-            <button type="submit" class="primary-btn">Save Profile</button>
-            <div class="status-toast" id="profile-status"></div>
-          </form>
-        </div>
-      </section>
-
-      <!-- HELP VIEW -->
       <section class="page-view" id="page-help">
-        <div class="glass-panel" style="max-width: 740px;">
-          <div class="panel-title" style="font-size: 18px;">Help, Google Auth &amp; Telemetry Notes</div>
+        <div class="glass-panel">
+          <div class="panel-title">Help &amp; Telemetry Guide</div>
+          <div class="panel-sub">How single-carrier filtering, weak-signal feedback, RSRP thresholds, and locality sync work.</div>
+
           <div class="faq-item">
-            <strong>Why does sign-in require a Google account?</strong>
-            <p>Access is gated behind Google email + password verification. Only registered Google accounts in the directory (or newly signed-up valid Google emails) can enter; unknown emails or incorrect passwords show an invalid error.</p>
+            <strong>Weak-Signal Improvement Feedback:</strong> Whenever RSRP is Weak (<code>&le; -103 dBm</code>, Red) or Moderate/Marginal (<code>-102</code> to <code>-76 dBm</code>, Yellow), the improvement feedback panel on Home highlights issue tags and saves detailed reports with coordinates, carrier, and dBm into your logs.
           </div>
           <div class="faq-item">
-            <strong>How does single-carrier isolation work?</strong>
-            <p>Opening a carrier view (such as Jio, Airtel, Vi, or BSNL) displays only that chosen network's telemetry, band profile, and locality-adjusted metrics—without mixing or listing other providers in that view.</p>
+            <strong>Single-Network Filtering:</strong> Choosing one operator (Jio, Airtel, Vi, or BSNL) at login or in Profile hides all other carriers across Home, Signal &amp; RF, and telemetry summaries.
           </div>
           <div class="faq-item">
-            <strong>How is exact locality resolved?</strong>
-            <p>When you allow GPS, coordinates update the embedded Google Map and query reverse geocoding to name your local area/street/locality, with Cowl Bazaar, Ballari as fallback.</p>
+            <strong>Signal Color Thresholds:</strong> <span class="text-green">Green</span> represents strong RSRP (-75 dBm or stronger), <span class="text-yellow">Yellow</span> represents moderate/marginal RSRP (-76 to -102 dBm), and <span class="text-red">Red</span> represents weak RSRP (-103 dBm or weaker).
           </div>
         </div>
       </section>
 
-      <!-- ABOUT VIEW -->
       <section class="page-view" id="page-about">
-        <div class="glass-panel" style="max-width: 740px;">
-          <div class="panel-title" style="font-size: 18px;">About Campus &amp; Locality RF Explorer</div>
-          <p style="font-size: 13.5px; line-height: 1.65; color: rgba(255,255,255,0.86);">
-            A Google-authenticated location and single-operator connectivity explorer built for Cowl Bazaar, Ballari campus zones, and real-time GPS localities—combining Google Maps embedding, locality lookup, live internet link probes, and per-carrier RF estimation.
-          </p>
+        <div class="glass-panel">
+          <div class="panel-title">About Single-Carrier Signal &amp; Locality Explorer</div>
+          <div class="panel-sub">Diagnostic dashboard for single-operator RF inspection, weak-spot feedback, and RTT/jitter checks.</div>
+
+          <div class="faq-item">
+            <strong>Purpose:</strong> Combines embedded Google Maps locality views, preset or live coordinates, simulated RSRP/RF telemetry, weak-signal improvement reporting, and browser network timing checks in a single-operator view.
+          </div>
+          <div class="faq-item">
+            <strong>Privacy &amp; Storage:</strong> Google accounts, selected carrier preferences, and feedback/improvement logs are stored locally in browser memory/session state without external backend transmission.
+          </div>
         </div>
       </section>
 
-      <!-- FEEDBACK VIEW -->
       <section class="page-view" id="page-feedback">
-        <div class="glass-panel" style="max-width: 580px;">
-          <div class="panel-title" style="font-size: 18px;">Locality Connectivity Feedback</div>
+        <div class="glass-panel">
+          <div class="panel-title">Feedback &amp; Signal Improvement Logs</div>
+          <div class="panel-sub">Submit weak-signal improvement notes or general telemetry observations alongside your current location and dBm reading.</div>
+
           <form onsubmit="submitFeedback(event)">
             <div class="form-row">
-              <label for="fb-zone">Locality / Zone</label>
-              <select id="fb-zone">
-                <option value="Cowl Bazaar">Cowl Bazaar</option>
-                <option value="BITM Campus">BITM Campus</option>
-                <option value="Indoor / Hostel">Indoor / Hostel</option>
-                <option value="Exact GPS Locality">Exact GPS Locality</option>
+              <label for="feedback-category">Observation / Improvement Type</label>
+              <select id="feedback-category">
+                <option value="Weak Signal Improvement">Weak Signal Improvement (Coverage / Tower / Indoor)</option>
+                <option value="Signal Drop">Signal Drop / Weak Pocket</option>
+                <option value="Throughput">Speed / Latency Anomaly</option>
+                <option value="Locality Accuracy">Map / Locality Pin Adjustment</option>
+                <option value="Feature Request">Feature Suggestion</option>
               </select>
             </div>
             <div class="form-row">
-              <label for="fb-message">Mobile Data / Signal Observations</label>
-              <textarea id="fb-message" rows="4" required placeholder="Describe data speeds, call drops, or indoor vs. outdoor reception at your exact spot..."></textarea>
+              <label for="feedback-notes">Improvement &amp; Field Notes</label>
+              <textarea id="feedback-notes" rows="3" placeholder="Describe how signal can be improved here (indoor penetration, nearby cell sector, peak congestion, etc.)..."></textarea>
             </div>
-            <button type="submit" class="primary-btn">Submit Feedback</button>
-            <div class="status-toast" id="feedback-status"></div>
+            <button type="submit" class="primary-btn">Save Log Entry</button>
+            <div class="status-toast" id="feedback-toast"></div>
+          </form>
+
+          <div class="log-list" id="feedback-log-list"></div>
+        </div>
+      </section>
+
+      <section class="page-view" id="page-profile">
+        <div class="glass-panel">
+          <div class="panel-title">Google Account &amp; Single-Network Settings</div>
+          <div class="panel-sub">Update your display name or switch the exclusive network operator shown across the app.</div>
+
+          <form onsubmit="saveProfileSettings(event)">
+            <div class="form-row">
+              <label for="profile-name-input">Display Name</label>
+              <input type="text" id="profile-name-input" />
+            </div>
+            <div class="form-row">
+              <label for="profile-sim-select">Exclusive Network Operator</label>
+              <select id="profile-sim-select">
+                <option value="jio">Jio Only</option>
+                <option value="airtel">Airtel Only</option>
+                <option value="vi">Vi Only</option>
+                <option value="bsnl">BSNL Only</option>
+              </select>
+            </div>
+            <button type="submit" class="primary-btn">Save Settings</button>
+            <div class="status-toast" id="profile-toast"></div>
           </form>
         </div>
       </section>
@@ -905,82 +1151,222 @@
   </div>
 
   <script>
-    const googleAccountsDirectory = [
+    const NETWORK_PROFILES = {
+      jio: {
+        id: 'jio',
+        label: 'Reliance Jio',
+        shortBadge: 'JIO EXCLUSIVE',
+        baseDbm: -74,
+        rfBase: 0.038,
+        bands: 'n78 (3500 MHz) / n28 (700 MHz) / LTE B3',
+        note: 'Strong 5G/4G mid-band & low-band coverage across urban corridors.'
+      },
+      airtel: {
+        id: 'airtel',
+        label: 'Airtel',
+        shortBadge: 'AIRTEL EXCLUSIVE',
+        baseDbm: -79,
+        rfBase: 0.029,
+        bands: 'n78 (3500 MHz) / LTE B1 / B3 / B40',
+        note: 'Balanced throughput and low-latency handover in semi-urban zones.'
+      },
+      vi: {
+        id: 'vi',
+        label: 'Vi (Vodafone Idea)',
+        shortBadge: 'VI EXCLUSIVE',
+        baseDbm: -92,
+        rfBase: 0.011,
+        bands: 'LTE B1 / B3 / B8 (900 MHz) / B40',
+        note: 'Moderate-to-marginal indoors; check 900 MHz / B40 stability.'
+      },
+      bsnl: {
+        id: 'bsnl',
+        label: 'BSNL',
+        shortBadge: 'BSNL EXCLUSIVE',
+        baseDbm: -105,
+        rfBase: 0.004,
+        bands: 'LTE B1 / B3 / B5 (850 MHz) / 3G B1',
+        note: 'Weak signal pocket in dense/indoor areas; wide rural reach.'
+      }
+    };
+
+    const DEFAULT_ACCOUNTS = [
       {
+        name: 'Sai Dixith L',
         email: 'saidixith.l@gmail.com',
         password: 'Ballari@2026',
-        name: 'Sai Dixith L',
         sim: 'vi'
       },
       {
+        name: 'BITM ECE Lab',
         email: 'bitm.ece.lab@gmail.com',
         password: 'Signal#5G',
-        name: 'BITM ECE Explorer',
         sim: 'jio'
       }
     ];
 
-    const carrierProfiles = {
-      jio: {
-        name: 'Jio',
-        tag: 'JIO ONLY',
-        offsetDbm: +2,
-        rfFactor: 1.14,
-        bands: 'n78 5G / Band 3 & 40 4G LTE',
-        propagationNote: 'High-band & mid-band urban capacity'
-      },
-      airtel: {
-        name: 'Airtel',
-        tag: 'AIRTEL ONLY',
-        offsetDbm: +1,
-        rfFactor: 1.09,
-        bands: 'n78 5G Plus / Band 1, 3 & 40 4G',
-        propagationNote: 'Balanced campus & commercial coverage'
-      },
-      vi: {
-        name: 'Vi',
-        tag: 'VI ONLY',
-        offsetDbm: -2,
-        rfFactor: 0.94,
-        bands: 'Band 1, 3, 8 & 40 4G / 5G Ready',
-        propagationNote: 'Low-band 900MHz reach + mid-band data'
-      },
-      bsnl: {
-        name: 'BSNL',
-        tag: 'BSNL ONLY',
-        offsetDbm: -4,
-        rfFactor: 0.78,
-        bands: 'Band 28/41 4G & 2100 MHz 3G',
-        propagationNote: 'Wide-area rural/semi-urban footprint'
-      }
+    let storedAccounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+    let authMode = 'login';
+    let currentUser = null;
+    let mapStyle = 'm';
+    let autoPollTimer = null;
+    let zoneOffsetDbm = 0;
+    let zoneLabel = 'Urban Commercial';
+    let currentLocality = 'Cowl Bazaar, Ballari';
+    let currentCoords = { lat: 15.1394, lng: 76.9214 };
+    let currentDbm = -92;
+    let signalHistory = [];
+    let networkStats = { downlink: null, effectiveType: null, rtt: null, jitter: null };
+    let feedbackLogs = [];
+    let selectedImprovementTags = new Set();
+
+    const PAGE_TITLES = {
+      home: 'Home — Single-Network Analyzer',
+      carrier: 'My Network Signal & RF',
+      help: 'Help & Telemetry Guide',
+      about: 'About Explorer',
+      feedback: 'Feedback & Signal Improvement Logs',
+      profile: 'Google Account & Network Settings'
     };
 
-    let authMode = 'signin';
-    let currentGoogleUser = null;
-    let currentProfileSim = 'vi';
-    let selectedCarrier = 'vi';
-    let currentLocationLabel = 'Cowl Bazaar, Ballari';
-    let currentLocalityDetail = 'Cowl Bazaar Main Rd, Ballari, Karnataka';
-    let currentCoords = '15.1394,76.9214';
-    let zoneAdjustmentDbm = 0;
-    let terrainClass = 'Urban Commercial';
-    let measuredPingMs = null;
+    function initApp() {
+      renderAccountPicker();
+      detectBrowserNetwork();
+      currentDbm = computeSignalDbm();
+      pushSignalSample(currentDbm);
+      updateAllViews();
+    }
 
     function setAuthMode(mode) {
       authMode = mode;
       const isSignup = mode === 'signup';
-      document.getElementById('tab-signin').classList.toggle('active', !isSignup);
+      document.getElementById('tab-login').classList.toggle('active', !isSignup);
+      document.getElementById('tab-login').setAttribute('aria-selected', String(!isSignup));
       document.getElementById('tab-signup').classList.toggle('active', isSignup);
-      document.getElementById('tab-signin').setAttribute('aria-selected', String(!isSignup));
       document.getElementById('tab-signup').setAttribute('aria-selected', String(isSignup));
       document.getElementById('signup-name-row').style.display = isSignup ? 'block' : 'none';
-      document.getElementById('auth-submit-btn').textContent = isSignup
-        ? 'Create & Connect Google Account'
-        : 'Sign In with Google Account';
+      document.getElementById('auth-submit-btn').textContent = isSignup ? 'Create & Login with Google' : 'Login with Google';
       document.getElementById('auth-notice').innerHTML = isSignup
-        ? 'Register a new <strong>Google account</strong> (<code>@gmail.com</code> or Google Workspace) with a password to connect.'
-        : 'Only <strong>existing registered Google accounts</strong> and matching passwords are accepted. Unknown accounts show as invalid.';
-      hideAuthError();
+        ? '<strong>Sign Up Mode:</strong> Create a local Google account and pick your single network operator.'
+        : '<strong>Login Mode:</strong> Choose your single network operator below—only that network will be displayed once logged in.';
+      clearAuthError();
+    }
+
+    function toggleGoogleAccountList() {
+      document.getElementById('google-account-list').classList.toggle('open');
+    }
+
+    function renderAccountPicker() {
+      const listEl = document.getElementById('google-account-list');
+      const countEl = document.getElementById('stored-accounts-count');
+      countEl.textContent = `${storedAccounts.length} ${storedAccounts.length === 1 ? 'Account' : 'Accounts'}`;
+
+      if (!storedAccounts.length) {
+        listEl.innerHTML = '<div style="font-size:12px;opacity:0.75;">No stored Google accounts. Switch to Sign Up to add one.</div>';
+        return;
+      }
+
+      listEl.innerHTML = storedAccounts.map((acc, idx) => {
+        const initials = getInitials(acc.name);
+        return `
+          <div class="g-acc-row">
+            <button type="button" class="g-acc-select" onclick="selectStoredAccount(${idx})">
+              <div class="g-mini-avatar">${escapeHtml(initials)}</div>
+              <div style="min-width:0;">
+                <span class="g-acc-name">${escapeHtml(acc.name)}</span>
+                <span class="g-acc-email">${escapeHtml(acc.email)} • ${NETWORK_PROFILES[acc.sim]?.label || 'Vi'}</span>
+              </div>
+            </button>
+            <button type="button" class="g-acc-remove" onclick="removeStoredAccount(${idx})" title="Remove account">Remove</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectStoredAccount(index) {
+      const acc = storedAccounts[index];
+      if (!acc) return;
+      document.getElementById('auth-email').value = acc.email;
+      document.getElementById('auth-password').value = acc.password;
+      document.getElementById('auth-sim').value = acc.sim;
+      document.getElementById('google-account-list').classList.remove('open');
+      clearAuthError();
+    }
+
+    function removeStoredAccount(index) {
+      storedAccounts.splice(index, 1);
+      renderAccountPicker();
+    }
+
+    function fillDemoGoogleAccount() {
+      if (!storedAccounts.length) return;
+      selectStoredAccount(0);
+    }
+
+    function resetDemoAccounts() {
+      storedAccounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+      renderAccountPicker();
+      clearAuthError();
+    }
+
+    function handleGoogleAuth(event) {
+      event.preventDefault();
+      clearAuthError();
+
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const sim = document.getElementById('auth-sim').value;
+      const nameInput = document.getElementById('auth-name').value.trim();
+
+      if (!email || !email.includes('@')) {
+        showAuthError('Please enter a valid Google email address.');
+        return;
+      }
+      if (!password || password.length < 4) {
+        showAuthError('Please enter your account password (at least 4 characters).');
+        return;
+      }
+
+      if (authMode === 'signup') {
+        const displayName = nameInput || email.split('@')[0];
+        const existingIdx = storedAccounts.findIndex(a => a.email.toLowerCase() === email.toLowerCase());
+        const newAcc = { name: displayName, email, password, sim };
+        if (existingIdx >= 0) {
+          storedAccounts[existingIdx] = newAcc;
+        } else {
+          storedAccounts.push(newAcc);
+        }
+        currentUser = { name: displayName, email, sim };
+      } else {
+        const matched = storedAccounts.find(
+          a => a.email.toLowerCase() === email.toLowerCase() && a.password === password
+        );
+        if (!matched) {
+          showAuthError('Account not found or password incorrect. Try a preloaded account or switch to Sign Up.');
+          return;
+        }
+        matched.sim = sim;
+        currentUser = { name: matched.name, email: matched.email, sim };
+      }
+
+      renderAccountPicker();
+      signalHistory = [];
+      currentDbm = computeSignalDbm();
+      pushSignalSample(currentDbm);
+
+      document.getElementById('auth-gate').style.display = 'none';
+      document.getElementById('browser-window').classList.add('authenticated');
+      navigateTo('home');
+      updateAllViews();
+      locateUserExact();
+    }
+
+    function logoutGoogle() {
+      stopAutoPoll();
+      currentUser = null;
+      toggleDrawer(false);
+      document.getElementById('browser-window').classList.remove('authenticated');
+      document.getElementById('auth-gate').style.display = 'block';
     }
 
     function showAuthError(msg) {
@@ -989,318 +1375,10 @@
       el.classList.add('visible');
     }
 
-    function hideAuthError() {
+    function clearAuthError() {
       const el = document.getElementById('auth-error');
       el.textContent = '';
       el.classList.remove('visible');
-    }
-
-    function fillDemoGoogleAccount() {
-      setAuthMode('signin');
-      document.getElementById('auth-email').value = 'saidixith.l@gmail.com';
-      document.getElementById('auth-password').value = 'Ballari@2026';
-      hideAuthError();
-    }
-
-    function isGoogleEmail(email) {
-      const normalized = email.trim().toLowerCase();
-      return /^[^\s@]+@(gmail\.com|googlemail\.com|[a-z0-9-]+\.google\.com)$/i.test(normalized);
-    }
-
-    function handleGoogleAuth(event) {
-      event.preventDefault();
-      hideAuthError();
-
-      const emailInput = document.getElementById('auth-email').value.trim().toLowerCase();
-      const passwordInput = document.getElementById('auth-password').value;
-      const simInput = document.getElementById('auth-sim').value;
-      const nameInput = document.getElementById('auth-name').value.trim();
-
-      if (!isGoogleEmail(emailInput)) {
-        showAuthError('Invalid Google account: Please enter a valid Google email address (e.g., @gmail.com).');
-        return;
-      }
-
-      if (passwordInput.length < 6) {
-        showAuthError('Invalid password: Google account password must be at least 6 characters.');
-        return;
-      }
-
-      const existing = googleAccountsDirectory.find(acc => acc.email === emailInput);
-
-      if (authMode === 'signin') {
-        if (!existing) {
-          showAuthError('Invalid Google account: No existing Google account found for this email. Switch to Google Sign Up to register.');
-          return;
-        }
-        if (existing.password !== passwordInput) {
-          showAuthError('Invalid credentials: Incorrect password for this Google account.');
-          return;
-        }
-        currentGoogleUser = {
-          email: existing.email,
-          name: existing.name,
-          sim: simInput || existing.sim
-        };
-      } else {
-        if (existing) {
-          showAuthError('This Google email is already registered. Please use Google Sign In with your password.');
-          return;
-        }
-        const derivedName = nameInput || emailInput.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-        const newAcc = {
-          email: emailInput,
-          password: passwordInput,
-          name: derivedName,
-          sim: simInput
-        };
-        googleAccountsDirectory.push(newAcc);
-        currentGoogleUser = {
-          email: newAcc.email,
-          name: newAcc.name,
-          sim: newAcc.sim
-        };
-      }
-
-      currentProfileSim = currentGoogleUser.sim;
-      selectedCarrier = currentGoogleUser.sim;
-      syncUserProfileUI();
-
-      document.getElementById('auth-gate').style.display = 'none';
-      document.getElementById('browser-window').classList.add('authenticated');
-      refreshTelemetryUI();
-      locateUserExact();
-    }
-
-    function signOutGoogle() {
-      currentGoogleUser = null;
-      toggleDrawer(false);
-      document.getElementById('browser-window').classList.remove('authenticated');
-      document.getElementById('auth-gate').style.display = 'block';
-      document.getElementById('auth-password').value = '';
-      hideAuthError();
-    }
-
-    function syncUserProfileUI() {
-      if (!currentGoogleUser) return;
-      const initials = currentGoogleUser.name
-        .split(/\s+/)
-        .slice(0, 2)
-        .map(p => p[0] ? p[0].toUpperCase() : '')
-        .join('') || 'G';
-
-      document.getElementById('drawer-avatar').textContent = initials;
-      document.getElementById('drawer-profile-name').textContent = currentGoogleUser.name;
-      document.getElementById('drawer-profile-email').textContent = currentGoogleUser.email;
-      document.getElementById('drawer-profile-sim').textContent =
-        `Active SIM: ${carrierProfiles[currentProfileSim].name} (Isolated)`;
-      document.getElementById('header-google-badge').textContent =
-        `Google • ${currentGoogleUser.email}`;
-      document.getElementById('profile-name-input').value = currentGoogleUser.name;
-      document.getElementById('profile-sim-select').value = currentProfileSim;
-      document.getElementById('profile-google-identity').textContent =
-        `Verified Google Account: ${currentGoogleUser.email}`;
-    }
-
-    function getConnectionInfo() {
-      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      const effectiveType = conn && conn.effectiveType
-        ? conn.effectiveType.toUpperCase()
-        : (navigator.onLine ? 'ONLINE' : 'OFFLINE');
-      const downlink = conn && typeof conn.downlink === 'number' ? conn.downlink : 8.5;
-      const rtt = measuredPingMs ?? (conn && typeof conn.rtt === 'number' && conn.rtt > 0 ? conn.rtt : 62);
-      const saveData = Boolean(conn && conn.saveData);
-      const linkLabel = saveData ? `${effectiveType} (Data Saver)` : effectiveType;
-
-      return { effectiveType: linkLabel, downlink, rtt, online: navigator.onLine };
-    }
-
-    function computeCarrierTelemetry(carrierKey) {
-      const profile = carrierProfiles[carrierKey] || carrierProfiles.vi;
-      const net = getConnectionInfo();
-
-      let baseDbm = -82;
-      if (!net.online) {
-        baseDbm = -116;
-      } else if (net.effectiveType.includes('4G') && net.downlink >= 15) {
-        baseDbm = -72;
-      } else if (net.effectiveType.includes('4G')) {
-        baseDbm = -83;
-      } else if (net.effectiveType.includes('3G')) {
-        baseDbm = -97;
-      } else if (net.effectiveType.includes('2G')) {
-        baseDbm = -108;
-      }
-
-      const latencyPenalty = Math.min(14, Math.max(0, Math.round((net.rtt - 28) / 14)));
-      const dbm = Math.min(-55, Math.max(-122, baseDbm + profile.offsetDbm + zoneAdjustmentDbm - latencyPenalty));
-
-      const normalized = Math.max(0.02, Math.min(1, (dbm + 120) / 65));
-      const rfWattsPerM2 = (normalized * normalized * 0.085 * profile.rfFactor).toFixed(3);
-
-      let quality = 'Weak';
-      if (dbm >= -75) quality = 'Strong';
-      else if (dbm >= -88) quality = 'Moderate';
-      else if (dbm >= -102) quality = 'Marginal';
-
-      return {
-        dbm,
-        quality,
-        rf: `${rfWattsPerM2} W/m²`,
-        netSummary: `${net.effectiveType} • ${net.downlink} Mbps • ~${Math.round(net.rtt)} ms`
-      };
-    }
-
-    function refreshTelemetryUI() {
-      const net = getConnectionInfo();
-      const activeStats = computeCarrierTelemetry(currentProfileSim);
-
-      document.getElementById('live-connection-summary').innerHTML =
-        `<strong>Exact Locality:</strong> ${currentLocationLabel} <em>(${currentLocalityDetail})</em><br>` +
-        `<strong>Coordinates &amp; Zone:</strong> ${currentCoords} • <strong>Environment:</strong> ${terrainClass}<br>` +
-        `<strong>Internet / Mobile Data:</strong> ${net.online ? 'Active' : 'Offline'} (${net.netSummary}) • ` +
-        `<strong>${carrierProfiles[currentProfileSim].name} Only:</strong> ${activeStats.dbm} dBm (${activeStats.quality}, ${activeStats.rf})`;
-
-      Object.keys(carrierProfiles).forEach((key) => {
-        const stats = computeCarrierTelemetry(key);
-        const el = document.getElementById(`preview-${key}`);
-        if (el) {
-          el.textContent = `${stats.dbm} dBm (${stats.quality}) • ${stats.rf} • ${net.effectiveType}`;
-        }
-      });
-
-      const selProfile = carrierProfiles[selectedCarrier];
-      const selStats = computeCarrierTelemetry(selectedCarrier);
-
-      document.getElementById('exclusive-badge-text').textContent = `EXCLUSIVE ${selProfile.tag} VIEW:`;
-      document.getElementById('exclusive-mode-note').textContent =
-        `Displaying strictly ${selProfile.name} connectivity for ${currentLocationLabel}—no other network providers are shown.`;
-
-      document.getElementById('carrier-view-title').textContent =
-        `${selProfile.name} — Exclusive Signal, Locality & RF Analysis`;
-      document.getElementById('carrier-view-sub').textContent =
-        `${currentLocationLabel} (${currentLocalityDetail}) • ${selProfile.bands}`;
-
-      document.getElementById('metric-locality').textContent = currentLocationLabel;
-      document.getElementById('metric-coords').textContent = `${currentCoords} • ${terrainClass}`;
-      document.getElementById('metric-dbm').textContent = `${selStats.dbm} dBm`;
-      document.getElementById('metric-propagation').textContent = `${selStats.quality} • ${selProfile.propagationNote}`;
-      document.getElementById('metric-rf').textContent = selStats.rf;
-      document.getElementById('metric-bands').textContent = selProfile.bands;
-      document.getElementById('metric-net').textContent = `${net.effectiveType} • ${net.downlink} Mbps`;
-      document.getElementById('metric-ping').textContent =
-        measuredPingMs !== null ? `Measured RTT: ${measuredPingMs} ms` : `Est. RTT: ${Math.round(net.rtt)} ms`;
-    }
-
-    async function resolveLocalityFromCoords(lat, lng, fallbackLabel, fallbackDetail) {
-      try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=17&addressdetails=1`,
-          { headers: { 'Accept': 'application/json' } }
-        );
-        if (!res.ok) throw new Error('Reverse geocode failed');
-        const data = await res.json();
-        const addr = data.address || {};
-        const localSpot =
-          addr.neighbourhood ||
-          addr.suburb ||
-          addr.road ||
-          addr.hamlet ||
-          addr.village ||
-          fallbackLabel;
-        const cityOrDistrict =
-          addr.city ||
-          addr.town ||
-          addr.county ||
-          addr.state_district ||
-          'Ballari';
-
-        currentLocationLabel = localSpot === cityOrDistrict ? localSpot : `${localSpot}, ${cityOrDistrict}`;
-        currentLocalityDetail = data.display_name || fallbackDetail;
-        document.getElementById('location-subtitle').textContent =
-          `Exact Locality: ${currentLocationLabel} (${lat}, ${lng}) — synced with Google Map.`;
-      } catch {
-        currentLocationLabel = fallbackLabel;
-        currentLocalityDetail = fallbackDetail;
-        document.getElementById('location-subtitle').textContent =
-          `Showing ${currentLocationLabel} (${lat}, ${lng}) on Google Map.`;
-      }
-      refreshTelemetryUI();
-    }
-
-    function updateMapIframe(coords, label, detail) {
-      currentCoords = coords;
-      currentLocationLabel = label;
-      currentLocalityDetail = detail;
-      document.getElementById('home-map-iframe').src =
-        `https://www.google.com/maps?q=${encodeURIComponent(coords)}&z=17&output=embed`;
-      document.getElementById('location-subtitle').textContent =
-        `Pinpointed ${label} (${coords}) on Google Map.`;
-      refreshTelemetryUI();
-
-      const [lat, lng] = coords.split(',').map(v => v.trim());
-      if (lat && lng) {
-        resolveLocalityFromCoords(lat, lng, label, detail);
-      }
-    }
-
-    function focusPresetZone(pillEl, label, coords, adjustmentDbm, envLabel) {
-      document.querySelectorAll('.zone-pill').forEach(p => p.classList.remove('active'));
-      if (pillEl) pillEl.classList.add('active');
-      zoneAdjustmentDbm = adjustmentDbm;
-      terrainClass = envLabel;
-      updateMapIframe(coords, label, `${label}, Karnataka, India`);
-    }
-
-    function locateUserExact(pillEl = null) {
-      const statusEl = document.getElementById('location-subtitle');
-      if (!navigator.geolocation) {
-        statusEl.textContent = 'Geolocation unavailable in browser; using Cowl Bazaar, Ballari.';
-        focusPresetZone(pillEl, 'Cowl Bazaar, Ballari', '15.1394,76.9214', 0, 'Urban Commercial');
-        return;
-      }
-
-      statusEl.textContent = 'Acquiring exact GPS coordinates and resolving local place...';
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude.toFixed(6);
-          const lng = pos.coords.longitude.toFixed(6);
-          const acc = Math.round(pos.coords.accuracy);
-          document.querySelectorAll('.zone-pill').forEach(p => p.classList.remove('active'));
-          const livePill = pillEl || document.getElementById('pill-live');
-          if (livePill) livePill.classList.add('active');
-          zoneAdjustmentDbm = 0;
-          terrainClass = `Live GPS (±${acc}m accuracy)`;
-          updateMapIframe(`${lat},${lng}`, `GPS Locality (±${acc}m)`, `Live GPS Coordinates ${lat}, ${lng}`);
-        },
-        () => {
-          statusEl.textContent = 'GPS permission denied or unavailable; centered on Cowl Bazaar, Ballari.';
-          focusPresetZone(document.getElementById('pill-live'), 'Cowl Bazaar, Ballari', '15.1394,76.9214', 0, 'Urban Commercial');
-        },
-        { enableHighAccuracy: true, timeout: 9000, maximumAge: 10000 }
-      );
-    }
-
-    async function runLatencyProbe() {
-      const homeToast = document.getElementById('probe-status');
-      const carrierToast = document.getElementById('carrier-probe-status');
-      homeToast.textContent = 'Measuring live internet & mobile data round-trip time...';
-      carrierToast.textContent = 'Measuring live internet & mobile data round-trip time...';
-
-      const start = performance.now();
-      try {
-        await fetch(window.location.href, { method: 'HEAD', cache: 'no-store' });
-        measuredPingMs = Math.max(1, Math.round(performance.now() - start));
-        const msg = `Live internet RTT measured: ${measuredPingMs} ms at ${currentLocationLabel}.`;
-        homeToast.textContent = msg;
-        carrierToast.textContent = msg;
-      } catch {
-        measuredPingMs = Math.max(15, Math.round(performance.now() - start));
-        const msg = `Probe completed in ~${measuredPingMs} ms at ${currentLocationLabel}.`;
-        homeToast.textContent = msg;
-        carrierToast.textContent = msg;
-      }
-      refreshTelemetryUI();
     }
 
     function toggleDrawer(open) {
@@ -1308,72 +1386,501 @@
       document.getElementById('drawer-backdrop').classList.toggle('open', open);
     }
 
-    function showView(viewId, titleText, urlPath, navId = null) {
+    function navigateTo(pageId) {
+      toggleDrawer(false);
       document.querySelectorAll('.page-view').forEach(v => v.classList.remove('active'));
-      const target = document.getElementById(viewId);
+      const target = document.getElementById(`page-${pageId}`);
       if (target) target.classList.add('active');
 
-      document.getElementById('current-page-title').textContent = titleText;
-      document.getElementById('browser-url').textContent = `campusnet.local/${urlPath}`;
-      document.getElementById('home-shortcut-btn').style.display = viewId === 'page-home' ? 'none' : 'inline-block';
-
       document.querySelectorAll('.drawer-nav-btn').forEach(b => b.classList.remove('active'));
-      if (navId) {
-        const navEl = document.getElementById(navId);
-        if (navEl) navEl.classList.add('active');
+      const navBtn = document.getElementById(`nav-${pageId}`);
+      if (navBtn) navBtn.classList.add('active');
+
+      document.getElementById('current-page-title').textContent = PAGE_TITLES[pageId] || 'Explorer';
+      document.getElementById('browser-url').textContent = `campusnet.local/${pageId}`;
+      document.getElementById('home-shortcut-btn').style.display = pageId === 'home' ? 'none' : 'inline-block';
+
+      if (pageId === 'profile' && currentUser) {
+        document.getElementById('profile-name-input').value = currentUser.name;
+        document.getElementById('profile-sim-select').value = currentUser.sim;
       }
-      toggleDrawer(false);
+      updateAllViews();
     }
 
-    function navigateTo(page) {
-      if (page === 'home') showView('page-home', 'Home — Exact Locality Map & Single-SIM Analyzer', 'home', 'nav-home');
-      else if (page === 'profile') showView('page-profile', 'Google Profile & SIM Settings', 'profile', null);
-      else if (page === 'help') showView('page-help', 'Help & Telemetry Notes', 'help', 'nav-help');
-      else if (page === 'about') showView('page-about', 'About', 'about', 'nav-about');
-      else if (page === 'feedback') showView('page-feedback', 'Locality Feedback', 'feedback', 'nav-feedback');
+    function openCarrierView() {
+      navigateTo('carrier');
     }
 
-    function openCarrierView(carrierKey) {
-      selectedCarrier = carrierProfiles[carrierKey] ? carrierKey : currentProfileSim;
-      refreshTelemetryUI();
-      showView(
-        'page-carrier',
-        `${carrierProfiles[selectedCarrier].name} Only — Signal & RF`,
-        `exclusive/${selectedCarrier}`,
-        'nav-carrier'
+    function getActiveSimKey() {
+      return currentUser?.sim || document.getElementById('auth-sim')?.value || 'vi';
+    }
+
+    function getActiveProfile() {
+      return NETWORK_PROFILES[getActiveSimKey()] || NETWORK_PROFILES.vi;
+    }
+
+    function getSignalTier(dbm) {
+      if (dbm >= -75) {
+        return { key: 'green', label: 'Strong', gaugeClass: 'gauge-green', textClass: 'text-green', sigClass: 'sig-green', barClass: 'bar-green' };
+      }
+      if (dbm >= -102) {
+        return { key: 'yellow', label: 'Moderate / Marginal', gaugeClass: 'gauge-yellow', textClass: 'text-yellow', sigClass: 'sig-yellow', barClass: 'bar-yellow' };
+      }
+      return { key: 'red', label: 'Weak', gaugeClass: 'gauge-red', textClass: 'text-red', sigClass: 'sig-red', barClass: 'bar-red' };
+    }
+
+    function computeSignalDbm() {
+      const prof = getActiveProfile();
+      const jitter = Math.round((Math.random() - 0.5) * 6);
+      const raw = prof.baseDbm + zoneOffsetDbm + jitter;
+      return Math.max(-120, Math.min(-55, raw));
+    }
+
+    function estimateRfPower(dbm, prof) {
+      const norm = Math.max(0.05, Math.min(1.6, (dbm + 125) / 65));
+      return (prof.rfBase * norm).toFixed(3);
+    }
+
+    function pushSignalSample(dbm) {
+      signalHistory.push(dbm);
+      if (signalHistory.length > 16) signalHistory.shift();
+    }
+
+    function sampleSignalNow() {
+      currentDbm = computeSignalDbm();
+      pushSignalSample(currentDbm);
+      updateAllViews();
+      const toast = document.getElementById('carrier-toast');
+      if (toast) toast.textContent = `Sampled ${currentDbm} dBm (${getSignalTier(currentDbm).label}) at ${currentLocality}.`;
+    }
+
+    function toggleAutoPoll() {
+      if (autoPollTimer) {
+        stopAutoPoll();
+      } else {
+        autoPollTimer = setInterval(() => {
+          currentDbm = computeSignalDbm();
+          pushSignalSample(currentDbm);
+          updateAllViews();
+        }, 3000);
+        document.getElementById('auto-poll-btn').textContent = 'Auto-Poll: On';
+        document.getElementById('auto-poll-btn').classList.add('active-mode');
+        document.getElementById('auto-poll-label').textContent = 'Auto-Poll: 3s';
+        document.getElementById('auto-poll-badge').classList.add('active');
+      }
+    }
+
+    function stopAutoPoll() {
+      clearInterval(autoPollTimer);
+      autoPollTimer = null;
+      document.getElementById('auto-poll-btn').textContent = 'Auto-Poll: Off';
+      document.getElementById('auto-poll-btn').classList.remove('active-mode');
+      document.getElementById('auto-poll-label').textContent = 'Auto-Poll: Off';
+      document.getElementById('auto-poll-badge').classList.remove('active');
+    }
+
+    function toggleMapLayer() {
+      mapStyle = mapStyle === 'm' ? 'k' : 'm';
+      document.getElementById('map-type-btn').textContent = mapStyle === 'k' ? 'Map: Satellite' : 'Map: Standard';
+      setMapQuery(`${currentCoords.lat},${currentCoords.lng}`);
+    }
+
+    function setMapQuery(queryStr) {
+      const iframe = document.getElementById('home-map-iframe');
+      iframe.src = `https://www.google.com/maps?q=${encodeURIComponent(queryStr)}&z=17&t=${mapStyle}&output=embed`;
+    }
+
+    function focusPresetZone(btnEl, localityName, latLngStr, offsetDbm, zLabel) {
+      document.querySelectorAll('.zone-pill').forEach(p => p.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+
+      const [lat, lng] = latLngStr.split(',').map(Number);
+      if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+        currentCoords = { lat, lng };
+      }
+      currentLocality = localityName;
+      zoneOffsetDbm = offsetDbm;
+      zoneLabel = zLabel;
+      currentDbm = computeSignalDbm();
+      pushSignalSample(currentDbm);
+
+      document.getElementById('location-subtitle').textContent =
+        `Viewing ${localityName} (${zLabel}) — single-carrier RF telemetry updated.`;
+      setMapQuery(`${currentCoords.lat},${currentCoords.lng}`);
+      updateAllViews();
+    }
+
+    function searchCustomPlace(event) {
+      event.preventDefault();
+      const raw = document.getElementById('custom-place-input').value.trim();
+      if (!raw) return;
+
+      const coordMatch = raw.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+      if (coordMatch) {
+        currentCoords = { lat: parseFloat(coordMatch[1]), lng: parseFloat(coordMatch[2]) };
+        currentLocality = `${currentCoords.lat.toFixed(4)}, ${currentCoords.lng.toFixed(4)}`;
+        setMapQuery(`${currentCoords.lat},${currentCoords.lng}`);
+        reverseGeocode(currentCoords.lat, currentCoords.lng);
+      } else {
+        currentLocality = raw;
+        setMapQuery(raw);
+      }
+
+      currentDbm = computeSignalDbm();
+      pushSignalSample(currentDbm);
+      updateAllViews();
+    }
+
+    function locateUserExact(btnEl) {
+      document.querySelectorAll('.zone-pill').forEach(p => p.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      else document.getElementById('pill-live')?.classList.add('active');
+
+      if (!navigator.geolocation) {
+        document.getElementById('location-subtitle').textContent =
+          'Geolocation API unavailable in this browser; showing default Ballari coordinates.';
+        updateAllViews();
+        return;
+      }
+
+      document.getElementById('location-subtitle').textContent = 'Requesting exact GPS coordinates...';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          currentCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          zoneOffsetDbm = 0;
+          zoneLabel = 'Live GPS';
+          setMapQuery(`${currentCoords.lat},${currentCoords.lng}`);
+          reverseGeocode(currentCoords.lat, currentCoords.lng);
+          currentDbm = computeSignalDbm();
+          pushSignalSample(currentDbm);
+          updateAllViews();
+        },
+        () => {
+          document.getElementById('location-subtitle').textContent =
+            `Location permission denied or unavailable — using ${currentLocality}.`;
+          updateAllViews();
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
       );
     }
 
-    function saveProfile(e) {
-      e.preventDefault();
-      if (!currentGoogleUser) return;
-      const nameVal = document.getElementById('profile-name-input').value.trim() || currentGoogleUser.name;
-      const simVal = document.getElementById('profile-sim-select').value;
-      currentGoogleUser.name = nameVal;
-      currentGoogleUser.sim = simVal;
-      currentProfileSim = simVal;
-      selectedCarrier = simVal;
-
-      syncUserProfileUI();
-      document.getElementById('profile-status').textContent =
-        `Saved for ${currentGoogleUser.email} • Exclusive SIM set to ${carrierProfiles[simVal].name}.`;
-      refreshTelemetryUI();
+    async function reverseGeocode(lat, lng) {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`,
+          { headers: { Accept: 'application/json' } }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        const addr = data.address || {};
+        const parts = [
+          addr.suburb || addr.neighbourhood || addr.road,
+          addr.city || addr.town || addr.county || addr.state_district
+        ].filter(Boolean);
+        if (parts.length) {
+          currentLocality = parts.join(', ');
+          document.getElementById('location-subtitle').textContent =
+            `Synced exact locality: ${currentLocality} (±15m est.).`;
+          updateAllViews();
+        }
+      } catch (_) {}
     }
 
-    function submitFeedback(e) {
-      e.preventDefault();
-      const zone = document.getElementById('fb-zone').value;
-      document.getElementById('fb-message').value = '';
-      document.getElementById('feedback-status').textContent =
-        `Logged ${carrierProfiles[currentProfileSim].name} feedback for ${zone} (${currentLocationLabel}).`;
+    function detectBrowserNetwork() {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn) {
+        networkStats.downlink = typeof conn.downlink === 'number' ? conn.downlink : null;
+        networkStats.effectiveType = conn.effectiveType ? conn.effectiveType.toUpperCase() : null;
+        if (typeof conn.rtt === 'number' && conn.rtt > 0) {
+          networkStats.rtt = Math.round(conn.rtt);
+        }
+      }
     }
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') toggleDrawer(false);
-    });
+    async function runLatencyBurst() {
+      detectBrowserNetwork();
+      const statusHome = document.getElementById('probe-status');
+      const statusCarrier = document.getElementById('carrier-toast');
+      const msgStart = 'Running 5x RTT & jitter timing check...';
+      if (statusHome) statusHome.textContent = msgStart;
+      if (statusCarrier) statusCarrier.textContent = msgStart;
 
-    window.addEventListener('online', refreshTelemetryUI);
-    window.addEventListener('offline', refreshTelemetryUI);
+      const samples = [];
+      for (let i = 0; i < 5; i++) {
+        const t0 = performance.now();
+        try {
+          await fetch(`${window.location.href.split('#')[0]}?_t=${Date.now()}_${i}`, { cache: 'no-store' });
+        } catch (_) {}
+        samples.push(Math.max(2, performance.now() - t0));
+      }
+
+      const avgRtt = Math.round(samples.reduce((a, b) => a + b, 0) / samples.length);
+      const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
+      const jitter = Math.round(
+        Math.sqrt(samples.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / samples.length)
+      );
+
+      networkStats.rtt = avgRtt;
+      networkStats.jitter = jitter;
+      updateAllViews();
+
+      const doneMsg = `5x probe complete: Avg RTT ${avgRtt} ms, Jitter ${jitter} ms.`;
+      if (statusHome) statusHome.textContent = doneMsg;
+      if (statusCarrier) statusCarrier.textContent = doneMsg;
+    }
+
+    function toggleImprovementTag(btnEl) {
+      const tag = btnEl.dataset.tag;
+      if (!tag) return;
+      if (selectedImprovementTags.has(tag)) {
+        selectedImprovementTags.delete(tag);
+        btnEl.classList.remove('selected');
+      } else {
+        selectedImprovementTags.add(tag);
+        btnEl.classList.add('selected');
+      }
+    }
+
+    function submitWeakSignalFeedback() {
+      const prof = getActiveProfile();
+      const tier = getSignalTier(currentDbm);
+      const noteInput = document.getElementById('quick-weak-note');
+      const toast = document.getElementById('quick-weak-toast');
+      const tags = Array.from(selectedImprovementTags);
+      const customNote = noteInput.value.trim();
+
+      if (!tags.length && !customNote) {
+        toast.style.color = '#fca5a5';
+        toast.textContent = 'Select at least one issue tag or write a brief improvement suggestion.';
+        return;
+      }
+
+      const summaryParts = [];
+      if (tags.length) summaryParts.push(`Issues: ${tags.join(', ')}`);
+      if (customNote) summaryParts.push(`Suggestion: ${customNote}`);
+
+      feedbackLogs.unshift({
+        time: new Date().toLocaleTimeString(),
+        carrier: prof.label,
+        category: tier.key === 'red' ? 'Weak Signal Improvement' : 'Marginal Signal Improvement',
+        isWeak: true,
+        locality: currentLocality,
+        coords: `${currentCoords.lat.toFixed(5)}, ${currentCoords.lng.toFixed(5)}`,
+        dbm: currentDbm,
+        notes: summaryParts.join(' • ')
+      });
+
+      noteInput.value = '';
+      selectedImprovementTags.clear();
+      document.querySelectorAll('.tag-chip').forEach(c => c.classList.remove('selected'));
+
+      toast.style.color = '#86efac';
+      toast.textContent = `Improvement feedback logged (${currentDbm} dBm at ${currentLocality}).`;
+      renderFeedbackLogs();
+    }
+
+    function submitFeedback(event) {
+      event.preventDefault();
+      const cat = document.getElementById('feedback-category').value;
+      const notes = document.getElementById('feedback-notes').value.trim();
+      if (!notes) {
+        document.getElementById('feedback-toast').textContent = 'Please enter brief notes before saving.';
+        return;
+      }
+      const prof = getActiveProfile();
+      feedbackLogs.unshift({
+        time: new Date().toLocaleTimeString(),
+        carrier: prof.label,
+        category: cat,
+        isWeak: currentDbm <= -76 || cat.toLowerCase().includes('weak'),
+        locality: currentLocality,
+        coords: `${currentCoords.lat.toFixed(5)}, ${currentCoords.lng.toFixed(5)}`,
+        dbm: currentDbm,
+        notes
+      });
+      document.getElementById('feedback-notes').value = '';
+      document.getElementById('feedback-toast').textContent = 'Log saved to session memory.';
+      renderFeedbackLogs();
+    }
+
+    function renderFeedbackLogs() {
+      const container = document.getElementById('feedback-log-list');
+      const countEl = document.getElementById('nav-feedback-count');
+      if (countEl) countEl.textContent = `(${feedbackLogs.length})`;
+
+      if (!feedbackLogs.length) {
+        container.innerHTML = '<div class="log-entry" style="opacity:0.7;">No signal improvement or telemetry logs saved yet.</div>';
+        return;
+      }
+      container.innerHTML = feedbackLogs.map(item => `
+        <div class="log-entry ${item.isWeak ? 'weak-log' : ''}">
+          <strong>[${escapeHtml(item.time)}] ${escapeHtml(item.carrier)} — ${escapeHtml(item.category)}</strong>
+          <div>Locality: ${escapeHtml(item.locality)} (${escapeHtml(item.coords || '')}) • RSRP: <strong>${item.dbm} dBm</strong></div>
+          <div>${escapeHtml(item.notes)}</div>
+        </div>
+      `).join('');
+    }
+
+    function saveProfileSettings(event) {
+      event.preventDefault();
+      if (!currentUser) return;
+      const newName = document.getElementById('profile-name-input').value.trim() || currentUser.name;
+      const newSim = document.getElementById('profile-sim-select').value;
+      currentUser.name = newName;
+      currentUser.sim = newSim;
+
+      const acc = storedAccounts.find(a => a.email.toLowerCase() === currentUser.email.toLowerCase());
+      if (acc) {
+        acc.name = newName;
+        acc.sim = newSim;
+      }
+
+      currentDbm = computeSignalDbm();
+      pushSignalSample(currentDbm);
+      updateAllViews();
+      document.getElementById('profile-toast').textContent =
+        `Saved: ${newName} • Exclusive Network set to ${NETWORK_PROFILES[newSim].label}.`;
+    }
+
+    function updateWeakFeedbackBox(tier) {
+      const box = document.getElementById('weak-signal-feedback-box');
+      const title = document.getElementById('weak-feedback-title');
+      const badge = document.getElementById('weak-feedback-badge');
+      const desc = document.getElementById('weak-feedback-desc');
+
+      if (!box) return;
+
+      if (tier.key === 'red') {
+        box.style.display = 'block';
+        box.classList.remove('degraded-yellow');
+        title.className = 'text-red';
+        title.textContent = `Weak Signal (${currentDbm} dBm) — Help Improve Coverage`;
+        badge.textContent = 'High Priority';
+        desc.textContent = `Signal is weak at ${currentLocality}. Share what would improve reception here so it is recorded with your exact GPS and dBm.`;
+      } else if (tier.key === 'yellow') {
+        box.style.display = 'block';
+        box.classList.add('degraded-yellow');
+        title.className = 'text-yellow';
+        title.textContent = `Moderate/Marginal Signal (${currentDbm} dBm) — Suggest Improvement`;
+        badge.textContent = 'Optional Feedback';
+        desc.textContent = `Signal is moderate/marginal at ${currentLocality}. Flag any dead spots, indoor drops, or speed dips to help improve coverage.`;
+      } else {
+        box.style.display = 'none';
+      }
+    }
+
+    function updateAllViews() {
+      const prof = getActiveProfile();
+      const tier = getSignalTier(currentDbm);
+      const rfVal = estimateRfPower(currentDbm, prof);
+      const linkLabel = networkStats.effectiveType
+        ? `${networkStats.effectiveType}${networkStats.downlink ? ` • ${networkStats.downlink} Mbps` : ''}`
+        : 'Browser Link';
+      const pingLabel = networkStats.rtt !== null
+        ? `RTT: ${networkStats.rtt} ms • Jitter: ${networkStats.jitter ?? 0} ms`
+        : 'RTT: -- ms • Jitter: -- ms';
+
+      if (currentUser) {
+        document.getElementById('drawer-avatar').textContent = getInitials(currentUser.name);
+        document.getElementById('drawer-profile-name').textContent = currentUser.name;
+        document.getElementById('drawer-profile-email').textContent = currentUser.email;
+        document.getElementById('drawer-profile-sim').textContent = `Selected Network: ${prof.label} Only`;
+        document.getElementById('header-google-badge').textContent = `${prof.label} Only`;
+      }
+      document.getElementById('drawer-carrier-nav-label').textContent = `${prof.label} Signal & RF`;
+
+      document.getElementById('live-connection-summary').innerHTML = `
+        <strong>Locality:</strong> ${escapeHtml(currentLocality)} (${currentCoords.lat.toFixed(4)}, ${currentCoords.lng.toFixed(4)}) •
+        <strong>Zone:</strong> ${escapeHtml(zoneLabel)}<br/>
+        <strong>Active Carrier:</strong> <span class="${tier.textClass}">${escapeHtml(prof.label)} (${currentDbm} dBm • ${tier.label})</span> •
+        <strong>Link:</strong> ${escapeHtml(linkLabel)} • ${escapeHtml(pingLabel)}
+      `;
+
+      const card = document.getElementById('active-network-card');
+      card.className = `single-sim-card ${tier.sigClass}`;
+      document.getElementById('single-panel-title').textContent = `${prof.label} Only`;
+      document.getElementById('single-panel-sub').textContent =
+        `Other operators are hidden. Showing ${prof.label} telemetry for ${currentLocality}.`;
+      document.getElementById('active-network-badge').textContent = prof.shortBadge;
+      document.getElementById('active-network-name').textContent = prof.label;
+      document.getElementById('active-network-metrics').innerHTML =
+        `RSRP: <strong class="${tier.textClass}">${currentDbm} dBm (${tier.label})</strong> • Est. RF: <strong>${rfVal} W/m²</strong><br/>Bands: ${escapeHtml(prof.bands)}`;
+      document.getElementById('active-network-highlight-note').className = tier.textClass;
+      document.getElementById('active-network-highlight-note').textContent = prof.note;
+
+      updateWeakFeedbackBox(tier);
+
+      const banner = document.getElementById('exclusive-carrier-banner');
+      banner.className = `exclusive-banner ${tier.sigClass}`;
+      document.getElementById('exclusive-badge-text').textContent = `EXCLUSIVE NETWORK MODE (${prof.label.toUpperCase()}):`;
+      document.getElementById('exclusive-mode-note').textContent = `Only ${prof.label} metrics are active.`;
+      document.getElementById('carrier-view-title').textContent = `${prof.label} — Signal Strength & RF Breakdown`;
+      document.getElementById('carrier-view-sub').textContent = `${prof.note} (${prof.bands})`;
+
+      document.getElementById('metric-locality').textContent = currentLocality;
+      document.getElementById('metric-coords').textContent = `${currentCoords.lat.toFixed(6)}, ${currentCoords.lng.toFixed(6)}`;
+
+      const dbmBox = document.getElementById('metric-dbm-box');
+      dbmBox.className = `metric-box ${tier.sigClass}`;
+      const dbmEl = document.getElementById('metric-dbm');
+      dbmEl.className = `metric-value ${tier.textClass}`;
+      dbmEl.textContent = `${currentDbm} dBm`;
+      document.getElementById('metric-propagation').textContent = `${tier.label} • ${zoneLabel}`;
+
+      document.getElementById('metric-rf').textContent = `${rfVal} W/m²`;
+      document.getElementById('metric-bands').textContent = prof.bands;
+      document.getElementById('metric-net').textContent = linkLabel;
+      document.getElementById('metric-ping').textContent = pingLabel;
+
+      const pct = Math.max(4, Math.min(100, Math.round(((currentDbm + 120) / 65) * 100)));
+      const gaugeFill = document.getElementById('signal-gauge-fill');
+      gaugeFill.style.width = `${pct}%`;
+      gaugeFill.className = `gauge-fill ${tier.gaugeClass}`;
+      const gaugeLabel = document.getElementById('gauge-status-label');
+      gaugeLabel.className = tier.textClass;
+      gaugeLabel.textContent = `${tier.label} (${currentDbm} dBm)`;
+
+      renderHistoryBars();
+      renderFeedbackLogs();
+    }
+
+    function renderHistoryBars() {
+      const container = document.getElementById('signal-history-bars');
+      const summary = document.getElementById('history-summary');
+      if (!signalHistory.length) {
+        container.innerHTML = '';
+        summary.textContent = 'No samples yet';
+        return;
+      }
+
+      const avg = Math.round(signalHistory.reduce((a, b) => a + b, 0) / signalHistory.length);
+      summary.textContent = `Last ${signalHistory.length} samples • Avg: ${avg} dBm`;
+
+      container.innerHTML = signalHistory.map(val => {
+        const t = getSignalTier(val);
+        const heightPct = Math.max(15, Math.min(100, Math.round(((val + 120) / 65) * 100)));
+        return `<div class="h-bar ${t.barClass}" style="height:${heightPct}%" title="${val} dBm (${t.label})"></div>`;
+      }).join('');
+    }
+
+    function getInitials(name) {
+      return name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part[0].toUpperCase())
+        .join('') || 'G';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
 </html>
